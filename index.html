@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tekken 8 — Matchup Visual Trainer</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --surface-2: #1f2532;
+      --border: #2c3446;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button:hover { background: #283041; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.ok { background: rgba(16, 185, 129, 0.15); border-color: var(--ok); color: #6ee7b7; }
+    button.ok:hover { background: rgba(16, 185, 129, 0.25); }
+    button.bad { background: rgba(239, 68, 68, 0.15); border-color: var(--bad); color: #fca5a5; }
+    button.bad:hover { background: rgba(239, 68, 68, 0.25); }
+
+    main {
+      width: 100%;
+      max-width: 900px;
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    select, input {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus, input:focus { border-color: var(--accent); }
+
+    .controls-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 320px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage img {
+      max-width: 100%;
+      max-height: 62dvh;
+      border-radius: 10px;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .meta-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .error-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--bad);
+      color: #fca5a5;
+      padding: 14px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      max-width: 460px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .actions button {
+      padding: 14px 10px;
+      font-size: 0.95rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel.active { display: flex; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.8fr 1.6fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .char-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .char-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .char-row small { color: var(--muted); display: block; font-size: 0.78rem; }
+
+    .sync-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sync-box p { font-size: 0.84rem; color: var(--muted); max-width: 540px; line-height: 1.4; }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid .field:first-child,
+      .form-grid .field:nth-child(4),
+      .form-grid button { grid-column: span 2; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .actions button:last-child { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>T8 Visual Lab</span>
+      <span class="badge" id="counterBadge">0 clip</span>
+    </div>
+    <div class="controls-group">
+      <button id="toggleManagerBtn">Gestisci Personaggi</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="managerPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:1.05rem;">Configurazione Personaggi</h2>
+        <button id="closeManagerBtn">Torna allo Studio</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Nome Personaggio</label>
+          <input type="text" id="inName" placeholder="es. Armor King" />
+        </div>
+        <div class="field">
+          <label>Prefisso File (esatto)</label>
+          <input type="text" id="inPrefix" placeholder="es. AK" />
+        </div>
+        <div class="field">
+          <label>N. GIF</label>
+          <input type="number" id="inCount" min="1" max="50" value="8" />
+        </div>
+        <div class="field">
+          <label>URL Altro Repo (opzionale)</label>
+          <input type="text" id="inBaseUrl" placeholder="Lascia vuoto per questo repo" />
+        </div>
+        <button class="primary" id="addCharBtn">+ Aggiungi</button>
+      </div>
+
+      <div class="char-list" id="charList"></div>
+
+      <div class="sync-box">
+        <p>
+          <strong>Sincronizza PC e Telefono:</strong> dopo aver aggiunto i personaggi qui, scarica il file aggiornato e sostituisci <code>index.html</code> su GitHub per ritrovarteli già pronti anche su smartphone.
+        </p>
+        <button class="primary" id="exportHtmlBtn">Scarica index.html aggiornato</button>
+      </div>
+    </section>
+
+    <section id="studyView" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="toolbar">
+        <div class="controls-group">
+          <select id="charFilter">
+            <option value="ALL">Tutti i personaggi</option>
+          </select>
+          <button id="modeToggleBtn" title="Alterna ordine casuale o sequenziale">Ordine: Casuale</button>
+        </div>
+        <div class="controls-group">
+          <button id="resetProgressBtn" title="Azzera il contatore della sessione">Azzera Sessione</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stageArea">
+        <div class="meta-bar" id="metaBar" style="display:none;">
+          <span id="metaChar">—</span>
+          <span id="metaStats">Da rivedere: 0</span>
+        </div>
+
+        <img id="gifDisplay" alt="Animazione mossa" style="display:none;" />
+
+        <div class="error-box" id="errorBox"></div>
+
+        <div class="empty-state" id="emptyState">
+          Nessun personaggio configurato.<br />
+          Clicca su <strong>Gestisci Personaggi</strong> in alto a destra per aggiungere i tuoi prefissi (es. <code>AK</code>, <code>Kaz</code>).
+        </div>
+      </div>
+
+      <div class="actions" id="actionButtons" style="display:none;">
+        <button class="bad" id="btnMiss">Sbagliata (1)</button>
+        <button class="ok" id="btnHit">Presa al volo (2)</button>
+        <button id="btnNext">Salta / Avanti (Spazio)</button>
+      </div>
+    </section>
+  </main>
+
+  <script id="baked-data" type="application/json">[]</script>
+
+  <script>
+    const STORAGE_KEY = "t8_visual_chars_v1";
+    const WEIGHTS_KEY = "t8_visual_weights_v1";
+
+    let characters = [];
+    let weights = {};
+    let isRandom = true;
+    let seqIndex = 0;
+    let currentCard = null;
+    let sessionMisses = 0;
+
+    const el = {
+      managerPanel: document.getElementById("managerPanel"),
+      studyView: document.getElementById("studyView"),
+      toggleManagerBtn: document.getElementById("toggleManagerBtn"),
+      closeManagerBtn: document.getElementById("closeManagerBtn"),
+      inName: document.getElementById("inName"),
+      inPrefix: document.getElementById("inPrefix"),
+      inCount: document.getElementById("inCount"),
+      inBaseUrl: document.getElementById("inBaseUrl"),
+      addCharBtn: document.getElementById("addCharBtn"),
+      charList: document.getElementById("charList"),
+      exportHtmlBtn: document.getElementById("exportHtmlBtn"),
+      charFilter: document.getElementById("charFilter"),
+      modeToggleBtn: document.getElementById("modeToggleBtn"),
+      resetProgressBtn: document.getElementById("resetProgressBtn"),
+      counterBadge: document.getElementById("counterBadge"),
+      metaBar: document.getElementById("metaBar"),
+      metaChar: document.getElementById("metaChar"),
+      metaStats: document.getElementById("metaStats"),
+      gifDisplay: document.getElementById("gifDisplay"),
+      errorBox: document.getElementById("errorBox"),
+      emptyState: document.getElementById("emptyState"),
+      actionButtons: document.getElementById("actionButtons"),
+      btnMiss: document.getElementById("btnMiss"),
+      btnHit: document.getElementById("btnHit"),
+      btnNext: document.getElementById("btnNext")
+    };
+
+    function loadData() {
+      let baked = [];
+      try {
+        baked = JSON.parse(document.getElementById("baked-data").textContent || "[]");
+      } catch (e) { baked = []; }
+
+      const local = localStorage.getItem(STORAGE_KEY);
+      if (local) {
+        try {
+          const parsed = JSON.parse(local);
+          characters = parsed.length > 0 ? parsed : baked;
+        } catch (e) {
+          characters = baked;
+        }
+      } else {
+        characters = baked;
+      }
+
+      try {
+        weights = JSON.parse(localStorage.getItem(WEIGHTS_KEY) || "{}");
+      } catch (e) {
+        weights = {};
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(characters));
+    }
+
+    function saveWeights() {
+      localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights));
+    }
+
+    function buildDeck() {
+      const filter = el.charFilter.value;
+      const deck = [];
+      characters.forEach((c) => {
+        if (filter !== "ALL" && c.prefix !== filter) return;
+        const base = (c.baseUrl || "").trim().replace(/\/+$/, "");
+        for (let i = 1; i <= c.count; i++) {
+          const filename = `${c.prefix}${i}.gif`;
+          const url = base ? `${base}/${filename}` : `./${filename}`;
+          const id = `${c.prefix}_${i}`;
+          deck.push({
+            id,
+            charName: c.name,
+            prefix: c.prefix,
+            index: i,
+            filename,
+            url,
+            weight: weights[id] || 1
+          });
+        }
+      });
+      return deck;
+    }
+
+    function refreshUI() {
+      const prevFilter = el.charFilter.value;
+      el.charFilter.innerHTML = `<option value="ALL">Tutti i personaggi</option>`;
+      let totalClips = 0;
+
+      characters.forEach((c) => {
+        totalClips += Number(c.count) || 0;
+        const opt = document.createElement("option");
+        opt.value = c.prefix;
+        opt.textContent = `${c.name} (${c.count})`;
+        el.charFilter.appendChild(opt);
+      });
+
+      if ([...el.charFilter.options].some(o => o.value === prevFilter)) {
+        el.charFilter.value = prevFilter;
+      }
+
+      el.counterBadge.textContent = `${totalClips} clip`;
+      renderCharList();
+      nextCard();
+    }
+
+    function renderCharList() {
+      el.charList.innerHTML = "";
+      if (characters.length === 0) {
+        el.charList.innerHTML = `<div style="color:var(--muted); font-size:0.88rem;">Nessun personaggio inserito.</div>`;
+        return;
+      }
+      characters.forEach((c, idx) => {
+        const row = document.createElement("div");
+        row.className = "char-row";
+        const repoLabel = c.baseUrl ? ` • Repo esterno: ${c.baseUrl}` : "";
+        row.innerHTML = `
+          <div>
+            <strong>${c.name}</strong>
+            <small>File: ${c.prefix}1.gif → ${c.prefix}${c.count}.gif${repoLabel}</small>
+          </div>
+          <button class="bad" data-idx="${idx}" style="padding:6px 10px; font-size:0.8rem;">Elimina</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          characters.splice(idx, 1);
+          saveData();
+          refreshUI();
+        });
+        el.charList.appendChild(row);
+      });
+    }
+
+    function pickWeighted(deck) {
+      if (deck.length === 1) return deck[0];
+      const pool = deck.filter(card => !currentCard || card.id !== currentCard.id);
+      const totalWeight = pool.reduce((sum, card) => sum + card.weight, 0);
+      let r = Math.random() * totalWeight;
+      for (const card of pool) {
+        r -= card.weight;
+        if (r <= 0) return card;
+      }
+      return pool[pool.length - 1];
+    }
+
+    function nextCard() {
+      const deck = buildDeck();
+      el.errorBox.style.display = "none";
+
+      if (deck.length === 0) {
+        currentCard = null;
+        el.gifDisplay.style.display = "none";
+        el.metaBar.style.display = "none";
+        el.actionButtons.style.display = "none";
+        el.emptyState.style.display = "block";
+        return;
+      }
+
+      el.emptyState.style.display = "none";
+      el.metaBar.style.display = "flex";
+      el.actionButtons.style.display = "grid";
+
+      if (isRandom) {
+        currentCard = pickWeighted(deck);
+      } else {
+        currentCard = deck[seqIndex % deck.length];
+        seqIndex++;
+      }
+
+      el.metaChar.textContent = `${currentCard.charName} • Clip ${currentCard.index}`;
+      el.metaStats.textContent = `Da rivedere in sessione: ${sessionMisses}`;
+
+      el.gifDisplay.style.display = "block";
+      el.gifDisplay.src = `${currentCard.url}?t=${Date.now()}`;
+    }
+
+    el.gifDisplay.addEventListener("error", () => {
+      if (!currentCard) return;
+      el.gifDisplay.style.display = "none";
+      el.errorBox.style.display = "block";
+      el.errorBox.innerHTML = `
+        <strong>Impossibile caricare ${currentCard.filename}</strong><br/>
+        Controlla su GitHub che il file esista e che maiuscole e minuscole coincidano esattamente (es. <code>${currentCard.prefix}1.gif</code>).
+      `;
+    });
+
+    el.btnMiss.addEventListener("click", () => {
+      if (!currentCard) return;
+      weights[currentCard.id] = Math.min((weights[currentCard.id] || 1) + 3, 12);
+      sessionMisses++;
+      saveWeights();
+      nextCard();
+    });
+
+    el.btnHit.addEventListener("click", () => {
+      if (!currentCard) return;
+      weights[currentCard.id] = Math.max((weights[currentCard.id] || 1) - 1, 1);
+      saveWeights();
+      nextCard();
+    });
+
+    el.btnNext.addEventListener("click", nextCard);
+
+    el.addCharBtn.addEventListener("click", () => {
+      const name = el.inName.value.trim();
+      const prefix = el.inPrefix.value.trim();
+      const count = parseInt(el.inCount.value, 10);
+      const baseUrl = el.inBaseUrl.value.trim();
+
+      if (!name || !prefix || isNaN(count) || count < 1) {
+        alert("Inserisci Nome, Prefisso e un numero valido di GIF.");
+        return;
+      }
+
+      const existing = characters.findIndex(c => c.prefix === prefix);
+      const entry = { name, prefix, count, baseUrl };
+      if (existing >= 0) {
+        characters[existing] = entry;
+      } else {
+        characters.push(entry);
+      }
+
+      saveData();
+      el.inName.value = "";
+      el.inPrefix.value = "";
+      el.inBaseUrl.value = "";
+      refreshUI();
+    });
+
+    el.toggleManagerBtn.addEventListener("click", () => {
+      const open = el.managerPanel.classList.toggle("active");
+      el.studyView.style.display = open ? "none" : "flex";
+    });
+
+    el.closeManagerBtn.addEventListener("click", () => {
+      el.managerPanel.classList.remove("active");
+      el.studyView.style.display = "flex";
+      nextCard();
+    });
+
+    el.charFilter.addEventListener("change", () => {
+      seqIndex = 0;
+      nextCard();
+    });
+
+    el.modeToggleBtn.addEventListener("click", () => {
+      isRandom = !isRandom;
+      seqIndex = 0;
+      el.modeToggleBtn.textContent = isRandom ? "Ordine: Casuale" : "Ordine: Sequenziale";
+      nextCard();
+    });
+
+    el.resetProgressBtn.addEventListener("click", () => {
+      weights = {};
+      sessionMisses = 0;
+      saveWeights();
+      nextCard();
+    });
+
+    el.exportHtmlBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch(window.location.href, { cache: "no-store" });
+        let htmlText = await res.text();
+        const jsonPayload = JSON.stringify(characters);
+        htmlText = htmlText.replace(
+          /<script id="baked-data" type="application\/json">[\s\S]*?<\/script>/,
+          () => `<script id="baked-data" type="application/json">${jsonPayload}<\/script>`
+        );
+        const blob = new Blob([htmlText], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (e) {
+        alert("Apri la pagina dal link GitHub Pages per scaricare il file sincronizzato.");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (el.managerPanel.classList.contains("active")) return;
+      if (e.code === "Space" || e.code === "ArrowRight") {
+        e.preventDefault();
+        nextCard();
+      } else if (e.key === "1") {
+        el.btnMiss.click();
+      } else if (e.key === "2") {
+        el.btnHit.click();
+      }
+    });
+
+    loadData();
+    refreshUI();
+  </script>
+</body>
+</html>
